@@ -5,7 +5,7 @@ description: Every bound libftdi call by group, return conventions, out paramete
 resource: ftdi.stub.php
 tags: [ftdi, functions, libftdi]
 status: draft
-generated: { by: claude-opus/5.5, at: 2026-10-04T14:15:50Z }
+generated: { by: claude-opus/5.5, at: 2026-12-15T04:10:00Z }
 sources:
   - id: stub
     resource: ftdi.stub.php
@@ -45,7 +45,8 @@ Checked against C types before the call; outside → `ValueError` naming the arg
 - enums: interface `INTERFACE_ANY`–`INTERFACE_D`; bits `BITS_7`/`BITS_8` only; stop bits `STOP_BIT_1`–`STOP_BIT_2`; parity `NONE`–`SPACE`; break `BREAK_OFF`/`BREAK_ON`; `enum ftdi_eeprom_value` `VENDOR_ID`–`USER_DATA_ADDR`.
 - booleans 0/1: `ftdi_setdtr`, `ftdi_setrts`, `ftdi_setdtr_rts`, `ftdi_eeprom_decode` verbose.
 - baud rate 1–INT_MAX; timeouts 0–INT_MAX ms; flow control 0–0xFFFF; chunk sizes 1–UINT_MAX.
-- `size` with data: 0–`strlen(data)`, ≤ `INT_MAX`; read sizes 1–INT_MAX.
+- `size` with data: 0–`strlen(data)`, ≤ `INT_MAX`; with an address 0–`INT_MAX`; read sizes 0–INT_MAX, submitted 1–INT_MAX.
+- `ftdi_write_data`, `ftdi_write_data_submit`: an int `$data` is an address, 0 refused. `ftdi_read_data`, `ftdi_read_data_submit`: `$buf` is an address, 0 = none. Otherwise trusted. With one, `ftdi_read_data` answers libftdi's count or negative code.
 - `ftdi_handle_events_timeout` µs ≥ 0; EEPROM word 0–0xFFFF; EEPROM address 0–INT_MAX.
 
 Optional C strings (`ftdi_usb_open_desc*` description/serial, EEPROM strings): "" → NULL = "any"/"unset", as libftdi reads NULL. `ftdi_usb_open_string` takes its descriptor string verbatim (`d:`, `i:`, `s:` forms).[^ftdi-c]
@@ -54,6 +55,9 @@ Optional C strings (`ftdi_usb_open_desc*` description/serial, EEPROM strings): "
 
 - `ftdi_list_free`, `ftdi_list_free2`: `ftdi_usb_find_all` frees its list; each `FTDIDevice` holds own libusb reference.
 - `ftdi_set_usbdev`: PHP cannot obtain a `libusb_device_handle`.
+- `ftdi_readstream`: runs its own libusb loop and hands each packet to a C callback.
+
+66 of `ftdi.h`'s 70 functions (94.3%). `scripts/support.php` counts them, writes `SUPPORT.md` and the README badge, and stops when the header and its lists disagree.
 
 [^stub]: ftdi.stub.php
 [^ftdi-c]: ftdi.c

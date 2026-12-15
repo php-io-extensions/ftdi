@@ -5,7 +5,7 @@ description: Every ftdi.h enum member and numeric define as a header-valued cons
 resource: ftdi.stub.php
 tags: [ftdi, constants, mpsse]
 status: draft
-generated: { by: claude-opus/5.5, at: 2026-10-04T14:15:50Z }
+generated: { by: claude-opus/5.5, at: 2026-12-15T04:10:00Z }
 sources:
   - id: stub
     resource: ftdi.stub.php
@@ -34,6 +34,8 @@ Names like `NONE`, `ODD`, `MARK` are global as libftdi makes them; `microscrap/f
 `Ftdi\FtdiVendorId`, `Ftdi\FtdiProductId`: int-backed, from `microscrap/ftdi`. Not in `ftdi.h`; values are FTDI's USB IDs. See [objects](/api/objects.md).
 
 # Keeping in step
+
+`php scripts/support.php` compares the stub with the installed `ftdi.h` and stops on a name it does not know.
 
 Constants are written out in the stub, not scanned at build. On a libftdi release: open `$(pkg-config --variable=includedir libftdi1)/ftdi.h`, list every member of every `enum` and every `#define` with a numeric value, diff against `grep -o '@cvalue [A-Z0-9_]*' ftdi.stub.php`. Add each new name as a `@cvalue` block in its group, regenerate arginfo, extend `tests/SurfaceTest.php`. A name present only in newer libftdi raises the `config.m4` floor with it. See [build](/runbooks/build.md).
 

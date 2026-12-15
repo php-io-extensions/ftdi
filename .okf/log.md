@@ -1,5 +1,16 @@
 # Log
 
+## 2026-12-15
+
+* **Version**: 0.11.1 in `composer.json` and `PHP_FTDI_VERSION`, so a package can require the calls that take addresses. No code change. `microscrap/scrapyard-ftdi` 0.11.5 is the first to require it.
+
+## 2026-12-14
+
+* **Addresses**: `ftdi_write_data` and `ftdi_write_data_submit` take an int `$data` as the address of native memory; `ftdi_read_data` and `ftdi_read_data_submit` gain `int $buf = 0`. A transfer frees only a buffer it made. String calls are unchanged. [async](/api/async.md), [functions](/api/functions.md)
+* Proved on an FT232H in MPSSE loopback, every pin an input, PHP 8.4 NTS and ZTS on macOS: 40,000 bytes address to address, synchronous and submitted, with the bytes past the read untouched; cancel and release leave the caller's memory alone. Suite: 12 passed (93 assertions) there and on the Pi 5, libftdi 1.5.
+* **Coverage**: `scripts/support.php` and `SUPPORT.md`. `ftdi_readstream` is recorded as not bound; no page had listed it.
+* **README**: rewritten shorter, in the current house style. The API detail it repeated stays in this bundle.
+
 ## 2026-10-28
 
 * **Version**: 0.11.0 in `composer.json` and `PHP_FTDI_VERSION` (`php_ftdi.h`), straight from 0.10.0; `branch-alias` `dev-main` is `0.11.x-dev`. Promoted with the Venusian 0.11 ecosystem. No API or behaviour change. 12 passed on Homebrew PHP 8.4 NTS and ZTS and the Pi on 8.4 ZTS.

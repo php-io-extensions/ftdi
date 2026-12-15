@@ -90,6 +90,10 @@ it('fails I/O on a context with no device open', function () {
 
     expect(ftdi_write_data($ftdi, 'abc', 3))->toBe(-666)
         ->and(ftdi_read_data($ftdi, 4))->toBeFalse()
+        ->and(ftdi_write_data($ftdi, 0x1000, 3))->toBe(-666)
+        ->and(ftdi_read_data($ftdi, 4, 0x1000))->toBe(-666)
+        ->and(ftdi_write_data_submit($ftdi, 0x1000, 3))->toBeNull()
+        ->and(ftdi_read_data_submit($ftdi, 3, 0x1000))->toBeNull()
         ->and(ftdi_read_pins($ftdi))->toBe(-2)
         ->and(ftdi_write_data_submit($ftdi, 'abc', 3))->toBeNull()
         ->and(ftdi_read_data_submit($ftdi, 3))->toBeNull()
@@ -105,6 +109,8 @@ it('refuses arguments outside what the C call takes', function () {
     $ftdi = ftdi_new();
 
     expect(fn () => ftdi_write_data($ftdi, 'abc', 4))->toThrow(ValueError::class)
+        ->and(fn () => ftdi_write_data($ftdi, 0, 4))->toThrow(ValueError::class, 'must be a string or the address of native memory, 0 given')
+        ->and(fn () => ftdi_write_data_submit($ftdi, 0x1000, 2 ** 31))->toThrow(ValueError::class, 'must be between 0 and 2147483647')
         ->and(fn () => ftdi_write_data_submit($ftdi, 'abc', -1))->toThrow(ValueError::class)
         ->and(fn () => ftdi_read_data_submit($ftdi, 0))->toThrow(ValueError::class)
         ->and(fn () => ftdi_set_bitmode($ftdi, 0x100, BITMODE_MPSSE))->toThrow(ValueError::class)

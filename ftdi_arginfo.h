@@ -1,5 +1,5 @@
 /* This is a generated file, edit the .stub.php file instead.
- * Stub hash: d30da943715f262421a626c00e9001856aa051cc */
+ * Stub hash: b2bfca1deeb1622c113e08b8c3161fa9069420f6 */
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_ftdi_new, 0, 0, Ftdi\\FTDIContext, 1)
 ZEND_END_ARG_INFO()
@@ -182,13 +182,14 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_ftdi_write_data, 0, 3, IS_LONG, 0)
 	ZEND_ARG_OBJ_INFO(0, ftdi, Ftdi\\FTDIContext, 0)
-	ZEND_ARG_TYPE_INFO(0, data, IS_STRING, 0)
+	ZEND_ARG_TYPE_MASK(0, data, MAY_BE_STRING|MAY_BE_LONG, NULL)
 	ZEND_ARG_TYPE_INFO(0, size, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_MASK_EX(arginfo_ftdi_read_data, 0, 2, MAY_BE_STRING|MAY_BE_FALSE)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_MASK_EX(arginfo_ftdi_read_data, 0, 2, MAY_BE_STRING|MAY_BE_LONG|MAY_BE_FALSE)
 	ZEND_ARG_OBJ_INFO(0, ftdi, Ftdi\\FTDIContext, 0)
 	ZEND_ARG_TYPE_INFO(0, size, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, buf, IS_LONG, 0, "0")
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_ftdi_write_data_set_chunksize, 0, 2, IS_LONG, 0)
@@ -204,13 +205,14 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_ftdi_write_data_submit, 0, 3, Ftdi\\FTDITransferControl, 1)
 	ZEND_ARG_OBJ_INFO(0, ftdi, Ftdi\\FTDIContext, 0)
-	ZEND_ARG_TYPE_INFO(0, data, IS_STRING, 0)
+	ZEND_ARG_TYPE_MASK(0, data, MAY_BE_STRING|MAY_BE_LONG, NULL)
 	ZEND_ARG_TYPE_INFO(0, size, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_ftdi_read_data_submit, 0, 2, Ftdi\\FTDITransferControl, 1)
 	ZEND_ARG_OBJ_INFO(0, ftdi, Ftdi\\FTDIContext, 0)
 	ZEND_ARG_TYPE_INFO(0, size, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, buf, IS_LONG, 0, "0")
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_ftdi_transfer_data_done, 0, 1, IS_LONG, 0)
@@ -273,7 +275,10 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_ftdi_set_eeprom_value, 0, 3, IS_
 	ZEND_ARG_TYPE_INFO(0, value, IS_LONG, 0)
 ZEND_END_ARG_INFO()
 
-#define arginfo_ftdi_get_eeprom_buf arginfo_ftdi_read_data
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_MASK_EX(arginfo_ftdi_get_eeprom_buf, 0, 2, MAY_BE_STRING|MAY_BE_FALSE)
+	ZEND_ARG_OBJ_INFO(0, ftdi, Ftdi\\FTDIContext, 0)
+	ZEND_ARG_TYPE_INFO(0, size, IS_LONG, 0)
+ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_ftdi_set_eeprom_buf, 0, 2, IS_LONG, 0)
 	ZEND_ARG_OBJ_INFO(0, ftdi, Ftdi\\FTDIContext, 0)

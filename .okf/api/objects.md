@@ -5,7 +5,7 @@ description: FTDIContext, FTDIDevice, FTDITransferControl, FTDIVersionInfo, FTDI
 resource: ftdi.c
 tags: [ftdi, objects, lifetime, libusb]
 status: draft
-generated: { by: claude-opus/5.5, at: 2026-10-04T14:15:50Z }
+generated: { by: claude-opus/5.5, at: 2026-12-15T04:10:00Z }
 sources:
   - id: ftdi-c
     resource: ftdi.c
@@ -23,7 +23,7 @@ All `final` in namespace `Ftdi`. Context/device/transfer: private constructor, `
 |---|---|
 | `FTDIContext` | `ctx` (NULL after `ftdi_free()`), `initialized` (false between `ftdi_deinit()` and `ftdi_init()`), `strings[3]` (see [EEPROM](/api/eeprom.md)), `dependents` HashTable handle → object |
 | `FTDIDevice` | `libusb_device *` with own `libusb_ref_device` reference; `context` (referenced, NULL once gone) |
-| `FTDITransferControl` | `ftdi_transfer_control *` (NULL once collected/cancelled), owned `buf`, `size`, `offset`, `context` |
+| `FTDITransferControl` | `ftdi_transfer_control *` (NULL once collected/cancelled), `buf` (`owned`, or the caller's by address), `size`, `offset`, `context` |
 | `FTDIVersionInfo` | readonly `major`, `minor`, `micro`, `versionStr`, `snapshotStr` |
 | `FTDIEeprom` | readonly snapshot: 58 ints (every `enum ftdi_eeprom_value`, camelCase) + `manufacturer`, `product`, `serial` |
 

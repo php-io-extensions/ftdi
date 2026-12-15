@@ -62,7 +62,8 @@ typedef struct {
 
 typedef struct {
 	struct ftdi_transfer_control *tc; /* NULL once collected or cancelled */
-	unsigned char *buf;               /* the transfer's buffer, owned until then */
+	unsigned char *buf;               /* the transfer's buffer until then */
+	bool owned;                       /* false when buf is memory the caller gave by address */
 	zend_long size;
 	zend_long offset;                 /* bytes moved, kept once tc is gone */
 	zend_object *context;             /* owning FTDIContext, referenced; NULL once that context is gone */
@@ -83,10 +84,10 @@ static void ftdi_transfer_finish(ftdi_transfer_obj *t)
 		ftdi_transfer_data_cancel(t->tc, &zero);
 		t->tc = NULL;
 	}
-	if (t->buf) {
+	if (t->buf && t->owned) {
 		efree(t->buf);
-		t->buf = NULL;
 	}
+	t->buf = NULL;
 }
 
 static void ftdi_device_release(ftdi_device_obj *d)
@@ -1036,38 +1037,63 @@ ZEND_FUNCTION(ftdi_setdtr_rts)
 
 /* {{{ synchronous data */
 
+/* The size bytes a write sends: a PHP string's, or the caller's memory when $data is an address. */
+static bool ftdi_bytes_or_throw(zend_string *data, zend_long address, zend_long size, unsigned char **bytes)
+{
+	if (data == NULL && address == 0) {
+		zend_argument_value_error(2, "must be a string or the address of native memory, 0 given");
+		return false;
+	}
+	if (data == NULL && (size < 0 || size > INT_MAX)) {
+		zend_argument_value_error(3, "must be between 0 and %d", INT_MAX);
+		return false;
+	}
+	if (data != NULL && (size < 0 || (size_t) size > ZSTR_LEN(data) || size > INT_MAX)) {
+		zend_argument_value_error(3, "must be between 0 and the length of argument #2 ($data)");
+		return false;
+	}
+	*bytes = data == NULL ? (unsigned char *) (uintptr_t) address : (unsigned char *) ZSTR_VAL(data);
+	return true;
+}
+
 ZEND_FUNCTION(ftdi_write_data)
 {
 	zend_object *obj;
 	zend_string *data;
-	zend_long size;
+	zend_long address = 0, size;
+	unsigned char *bytes;
 
 	ZEND_PARSE_PARAMETERS_START(3, 3)
 		FTDI_CTX_ARG(obj)
-		Z_PARAM_STR(data)
+		Z_PARAM_STR_OR_LONG(data, address)
 		Z_PARAM_LONG(size)
 	ZEND_PARSE_PARAMETERS_END();
 
 	FTDI_CTX_OR_THROW(ctx, obj)
-	if (size < 0 || (size_t) size > ZSTR_LEN(data) || size > INT_MAX) {
-		zend_argument_value_error(3, "must be between 0 and the length of argument #2 ($data)");
+	if (!ftdi_bytes_or_throw(data, address, size, &bytes)) {
 		RETURN_THROWS();
 	}
-	RETURN_LONG(ftdi_write_data(ctx, (const unsigned char *) ZSTR_VAL(data), (int) size));
+	RETURN_LONG(ftdi_write_data(ctx, bytes, (int) size));
 }
 
 ZEND_FUNCTION(ftdi_read_data)
 {
 	zend_object *obj;
-	zend_long size;
+	zend_long size, address = 0;
 
-	ZEND_PARSE_PARAMETERS_START(2, 2)
+	ZEND_PARSE_PARAMETERS_START(2, 3)
 		FTDI_CTX_ARG(obj)
 		Z_PARAM_LONG(size)
+		Z_PARAM_OPTIONAL
+		Z_PARAM_LONG(address)
 	ZEND_PARSE_PARAMETERS_END();
 
 	FTDI_CTX_OR_THROW(ctx, obj)
 	FTDI_RANGE_OR_THROW(size, 0, INT_MAX, 2)
+
+	if (address != 0) {
+		RETURN_LONG(ftdi_read_data(ctx, (unsigned char *) (uintptr_t) address, (int) size));
+	}
 
 	zend_string *buf = zend_string_alloc((size_t) size, 0);
 	int n = ftdi_read_data(ctx, (unsigned char *) ZSTR_VAL(buf), (int) size);
@@ -1131,12 +1157,13 @@ static bool ftdi_has_device(struct ftdi_context *ctx)
 	return true;
 }
 
-static void ftdi_transfer_wrap(zval *return_value, zend_object *ctx_obj, struct ftdi_transfer_control *tc, unsigned char *buf, zend_long size)
+static void ftdi_transfer_wrap(zval *return_value, zend_object *ctx_obj, struct ftdi_transfer_control *tc, unsigned char *buf, bool owned, zend_long size)
 {
 	object_init_ex(return_value, ftdi_transfer_ce);
 	ftdi_transfer_obj *t = FTDI_FROM(ftdi_transfer_obj, Z_OBJ_P(return_value));
 	t->tc = tc;
 	t->buf = buf;
+	t->owned = owned;
 	t->size = size;
 	ftdi_adopt(ctx_obj, Z_OBJ_P(return_value), &t->context);
 }
@@ -1145,42 +1172,50 @@ ZEND_FUNCTION(ftdi_write_data_submit)
 {
 	zend_object *obj;
 	zend_string *data;
-	zend_long size;
+	zend_long address = 0, size;
+	unsigned char *bytes;
 
 	ZEND_PARSE_PARAMETERS_START(3, 3)
 		FTDI_CTX_ARG(obj)
-		Z_PARAM_STR(data)
+		Z_PARAM_STR_OR_LONG(data, address)
 		Z_PARAM_LONG(size)
 	ZEND_PARSE_PARAMETERS_END();
 
 	FTDI_CTX_OR_THROW(ctx, obj)
-	if (size < 0 || (size_t) size > ZSTR_LEN(data) || size > INT_MAX) {
-		zend_argument_value_error(3, "must be between 0 and the length of argument #2 ($data)");
+	if (!ftdi_bytes_or_throw(data, address, size, &bytes)) {
 		RETURN_THROWS();
 	}
 	if (!ftdi_has_device(ctx)) {
 		RETURN_NULL();
 	}
 
-	/* The transfer reads from this copy until it is collected or cancelled. */
-	unsigned char *buf = emalloc(size > 0 ? (size_t) size : 1);
-	memcpy(buf, ZSTR_VAL(data), (size_t) size);
+	/* The transfer reads from this memory until it is collected or cancelled: a copy of the string, or the caller's. */
+	bool owned = data != NULL;
+	unsigned char *buf = bytes;
+	if (owned) {
+		buf = emalloc(size > 0 ? (size_t) size : 1);
+		memcpy(buf, bytes, (size_t) size);
+	}
 	struct ftdi_transfer_control *tc = ftdi_write_data_submit(ctx, buf, (int) size);
 	if (tc == NULL) {
-		efree(buf);
+		if (owned) {
+			efree(buf);
+		}
 		RETURN_NULL();
 	}
-	ftdi_transfer_wrap(return_value, obj, tc, buf, size);
+	ftdi_transfer_wrap(return_value, obj, tc, buf, owned, size);
 }
 
 ZEND_FUNCTION(ftdi_read_data_submit)
 {
 	zend_object *obj;
-	zend_long size;
+	zend_long size, address = 0;
 
-	ZEND_PARSE_PARAMETERS_START(2, 2)
+	ZEND_PARSE_PARAMETERS_START(2, 3)
 		FTDI_CTX_ARG(obj)
 		Z_PARAM_LONG(size)
+		Z_PARAM_OPTIONAL
+		Z_PARAM_LONG(address)
 	ZEND_PARSE_PARAMETERS_END();
 
 	FTDI_CTX_OR_THROW(ctx, obj)
@@ -1189,14 +1224,17 @@ ZEND_FUNCTION(ftdi_read_data_submit)
 		RETURN_NULL();
 	}
 
-	/* The transfer fills this buffer until it is collected or cancelled. */
-	unsigned char *buf = emalloc((size_t) size);
+	/* The transfer fills this memory until it is collected or cancelled. */
+	bool owned = address == 0;
+	unsigned char *buf = owned ? emalloc((size_t) size) : (unsigned char *) (uintptr_t) address;
 	struct ftdi_transfer_control *tc = ftdi_read_data_submit(ctx, buf, (int) size);
 	if (tc == NULL) {
-		efree(buf);
+		if (owned) {
+			efree(buf);
+		}
 		RETURN_NULL();
 	}
-	ftdi_transfer_wrap(return_value, obj, tc, buf, size);
+	ftdi_transfer_wrap(return_value, obj, tc, buf, owned, size);
 }
 
 /* Waits for the transfer, frees it, and returns the bytes moved (or the libftdi error); -1 once already collected or cancelled. */

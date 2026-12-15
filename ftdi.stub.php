@@ -48,7 +48,7 @@ namespace Ftdi {
 
     /**
      * An asynchronous transfer (struct ftdi_transfer_control) from ftdi_write_data_submit()
-     * or ftdi_read_data_submit(). It owns the transfer's buffer until done or cancelled;
+     * or ftdi_read_data_submit(). It owns the buffer, unless the caller gave an address, until done or cancelled;
      * an object released while its transfer is pending cancels the transfer first.
      *
      * @property-read int $completed  1 once the transfer finished, was collected or was cancelled
@@ -266,9 +266,11 @@ namespace {
 
     /* Synchronous data */
 
-    function ftdi_write_data(\Ftdi\FTDIContext $ftdi, string $data, int $size): int {}
+    /** An int $data is the address of native memory: $size bytes are sent from there. */
+    function ftdi_write_data(\Ftdi\FTDIContext $ftdi, string|int $data, int $size): int {}
 
-    function ftdi_read_data(\Ftdi\FTDIContext $ftdi, int $size): string|false {}
+    /** With an address in $buf the bytes land there, and libftdi's count or negative code is returned. */
+    function ftdi_read_data(\Ftdi\FTDIContext $ftdi, int $size, int $buf = 0): string|int|false {}
 
     function ftdi_write_data_set_chunksize(\Ftdi\FTDIContext $ftdi, int $chunksize): int {}
 
@@ -280,9 +282,11 @@ namespace {
 
     /* Asynchronous data and the libusb event pump */
 
-    function ftdi_write_data_submit(\Ftdi\FTDIContext $ftdi, string $data, int $size): ?\Ftdi\FTDITransferControl {}
+    /** An int $data is the address of native memory, sent without a copy: keep it valid until the transfer is collected or cancelled. */
+    function ftdi_write_data_submit(\Ftdi\FTDIContext $ftdi, string|int $data, int $size): ?\Ftdi\FTDITransferControl {}
 
-    function ftdi_read_data_submit(\Ftdi\FTDIContext $ftdi, int $size): ?\Ftdi\FTDITransferControl {}
+    /** With an address in $buf the bytes land there: keep it valid until the transfer is collected or cancelled. */
+    function ftdi_read_data_submit(\Ftdi\FTDIContext $ftdi, int $size, int $buf = 0): ?\Ftdi\FTDITransferControl {}
 
     function ftdi_transfer_data_done(\Ftdi\FTDITransferControl $tc): int {}
 

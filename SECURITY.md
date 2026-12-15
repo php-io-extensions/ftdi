@@ -46,7 +46,10 @@ shared web host.
   They cannot be created with `new`, cloned or serialised. A context cancels its pending transfers
   and drops its device references before libusb state goes away, and calls on a released or
   deinitialised context throw `Error`, so no PHP call reaches freed libusb memory.
-- **Arguments.** Every argument is checked against its C type: bytes, USB IDs, sizes against the
+- **Addresses.** The four data calls take the address of native memory as an `int` and trust it, as C
+  does. A wrong address or size reads or overwrites the process's memory. Only code that owns the
+  memory should pass one.
+- **Arguments.** Every other argument is checked against its C type: bytes, USB IDs, sizes against the
   data given, enum values against the enum. Out-of-range values throw `ValueError`; nothing is
   truncated into a different value.
 
