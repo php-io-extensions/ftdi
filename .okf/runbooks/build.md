@@ -50,7 +50,7 @@ Both check `pkg-config --exists 'libftdi1 >= 1.5' 'libusb-1.0 >= 1.0.16'`, then 
 
 # Tests
 
-`tests/SurfaceTest.php`, Pest v4, no device: constants, enums, version snapshot, construction refusals, live properties, missing-device codes, `ValueError` ranges, EEPROM snapshot shape, released/deinitialised contexts, idle pump. Runs NTS + ZTS on the Mac and on the Pi (same `tar | fnk` loop as ext-posi, sources `config.m4 ftdi.c php_ftdi.h ftdi_arginfo.h`).
+`tests/SurfaceTest.php`, Pest v5, no device: constants, enums, version snapshot, construction refusals, live properties, missing-device codes, `ValueError` ranges, EEPROM snapshot shape, released/deinitialised contexts, idle pump. Runs NTS + ZTS on the Mac and on the Pi (same `tar | fnk` loop as ext-posi, sources `config.m4 ftdi.c php_ftdi.h ftdi_arginfo.h`).
 
 Hardware proof stays out of the suite: scratch scripts against the Mac's FT232H (0403:6014), never committed. README examples (device list, MPSSE `GET_BITS_LOW`, async submit + pump) were run that way on libftdi 1.5.
 

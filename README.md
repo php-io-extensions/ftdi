@@ -134,6 +134,7 @@ Either script also takes the paths of specific PHP binaries. Check the result wi
 - **Objects** come only from calls. `FTDIContext` and `FTDITransferControl` show their C struct live through read-only properties, such as `$ftdi->chipType`.
 - **Freeing.** `ftdi_free()`, or letting the object go. Closing or freeing a context cancels its pending transfers first, and using a freed one is an `Error`.
 - **Constants** are `ftdi.h`'s own names, such as `BITMODE_MPSSE` and `SEND_IMMEDIATE`, with the values of the library you built against.
+- **32-bit PHP**, such as `armhf`, has 32-bit ints. An address of native memory at or above 2 GiB, or a chip ID with its top bit set, is then a negative int holding the same 32 bits, and goes back in as that int.
 
 ## Testing
 

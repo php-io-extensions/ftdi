@@ -108,9 +108,15 @@ it('fails I/O on a context with no device open', function () {
 it('refuses arguments outside what the C call takes', function () {
     $ftdi = ftdi_new();
 
+    // A size past INT_MAX is an int that the C call refuses on 64-bit PHP, and a float the parameter refuses on 32-bit
+    if (PHP_INT_SIZE > 4) {
+        expect(fn () => ftdi_write_data_submit($ftdi, 0x1000, 2 ** 31))->toThrow(ValueError::class, 'must be between 0 and 2147483647');
+    } else {
+        expect(fn () => ftdi_write_data_submit($ftdi, 0x1000, 2 ** 31))->toThrow(TypeError::class, 'must be of type int, float given');
+    }
+
     expect(fn () => ftdi_write_data($ftdi, 'abc', 4))->toThrow(ValueError::class)
         ->and(fn () => ftdi_write_data($ftdi, 0, 4))->toThrow(ValueError::class, 'must be a string or the address of native memory, 0 given')
-        ->and(fn () => ftdi_write_data_submit($ftdi, 0x1000, 2 ** 31))->toThrow(ValueError::class, 'must be between 0 and 2147483647')
         ->and(fn () => ftdi_write_data_submit($ftdi, 'abc', -1))->toThrow(ValueError::class)
         ->and(fn () => ftdi_read_data_submit($ftdi, 0))->toThrow(ValueError::class)
         ->and(fn () => ftdi_set_bitmode($ftdi, 0x100, BITMODE_MPSSE))->toThrow(ValueError::class)

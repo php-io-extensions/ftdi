@@ -70,7 +70,7 @@ typedef struct {
 	zend_object std;
 } ftdi_transfer_obj;
 
-#define FTDI_FROM(type, obj) ((type *) ((char *) (obj) - XtOffsetOf(type, std)))
+#define FTDI_FROM(type, obj) ((type *) ((char *) (obj) - offsetof(type, std)))
 
 /* {{{ dependents */
 
@@ -424,6 +424,13 @@ static const char *ftdi_optional_str(zend_string *s)
 		RETURN_THROWS(); \
 	}
 
+/* The top of an unsigned int argument. A 32-bit zend_long tops out below UINT_MAX. */
+#if SIZEOF_ZEND_LONG > 4
+# define FTDI_UINT_MAX ((zend_long) UINT_MAX)
+#else
+# define FTDI_UINT_MAX ZEND_LONG_MAX
+#endif
+
 #define FTDI_RANGE_OR_THROW(value, low, high, argnum) \
 	if (!ftdi_in_range((value), (low), (high), (argnum))) { \
 		RETURN_THROWS(); \
@@ -749,7 +756,7 @@ ZEND_FUNCTION(ftdi_usb_open_desc_index)
 	FTDI_CTX_OR_THROW(ctx, obj)
 	FTDI_RANGE_OR_THROW(vendor, 0, 0xFFFF, 2)
 	FTDI_RANGE_OR_THROW(product, 0, 0xFFFF, 3)
-	FTDI_RANGE_OR_THROW(index, 0, UINT_MAX, 6)
+	FTDI_RANGE_OR_THROW(index, 0, FTDI_UINT_MAX, 6)
 	RETURN_LONG(ftdi_usb_open_desc_index(ctx, (int) vendor, (int) product,
 		ftdi_optional_str(description), ftdi_optional_str(serial), (unsigned int) index));
 }
@@ -1119,7 +1126,7 @@ ZEND_FUNCTION(ftdi_write_data_set_chunksize)
 	ZEND_PARSE_PARAMETERS_END();
 
 	FTDI_CTX_OR_THROW(ctx, obj)
-	FTDI_RANGE_OR_THROW(chunksize, 1, UINT_MAX, 2)
+	FTDI_RANGE_OR_THROW(chunksize, 1, FTDI_UINT_MAX, 2)
 	RETURN_LONG(ftdi_write_data_set_chunksize(ctx, (unsigned int) chunksize));
 }
 
@@ -1134,7 +1141,7 @@ ZEND_FUNCTION(ftdi_read_data_set_chunksize)
 	ZEND_PARSE_PARAMETERS_END();
 
 	FTDI_CTX_OR_THROW(ctx, obj)
-	FTDI_RANGE_OR_THROW(chunksize, 1, UINT_MAX, 2)
+	FTDI_RANGE_OR_THROW(chunksize, 1, FTDI_UINT_MAX, 2)
 	RETURN_LONG(ftdi_read_data_set_chunksize(ctx, (unsigned int) chunksize));
 }
 
@@ -1819,7 +1826,7 @@ PHP_MINIT_FUNCTION(ftdi)
 	ftdi_context_ce = register_class_Ftdi_FTDIContext();
 	ftdi_context_ce->create_object = ftdi_context_create;
 	memcpy(&ftdi_context_handlers, &std_object_handlers, sizeof(zend_object_handlers));
-	ftdi_context_handlers.offset = XtOffsetOf(ftdi_context_obj, std);
+	ftdi_context_handlers.offset = offsetof(ftdi_context_obj, std);
 	ftdi_context_handlers.free_obj = ftdi_context_free;
 	ftdi_context_handlers.clone_obj = NULL;
 	ftdi_live_handlers(&ftdi_context_handlers);
@@ -1827,14 +1834,14 @@ PHP_MINIT_FUNCTION(ftdi)
 	ftdi_device_ce = register_class_Ftdi_FTDIDevice();
 	ftdi_device_ce->create_object = ftdi_device_create;
 	memcpy(&ftdi_device_handlers, &std_object_handlers, sizeof(zend_object_handlers));
-	ftdi_device_handlers.offset = XtOffsetOf(ftdi_device_obj, std);
+	ftdi_device_handlers.offset = offsetof(ftdi_device_obj, std);
 	ftdi_device_handlers.free_obj = ftdi_device_free;
 	ftdi_device_handlers.clone_obj = NULL;
 
 	ftdi_transfer_ce = register_class_Ftdi_FTDITransferControl();
 	ftdi_transfer_ce->create_object = ftdi_transfer_create;
 	memcpy(&ftdi_transfer_handlers, &std_object_handlers, sizeof(zend_object_handlers));
-	ftdi_transfer_handlers.offset = XtOffsetOf(ftdi_transfer_obj, std);
+	ftdi_transfer_handlers.offset = offsetof(ftdi_transfer_obj, std);
 	ftdi_transfer_handlers.free_obj = ftdi_transfer_free;
 	ftdi_transfer_handlers.clone_obj = NULL;
 	ftdi_live_handlers(&ftdi_transfer_handlers);

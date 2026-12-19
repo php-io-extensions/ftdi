@@ -9,6 +9,6 @@
 7. **Constants mirror `ftdi.h`.** Every enum member and numeric `#define`, as `@cvalue`, unprefixed. A name new in a later libftdi raises the `config.m4` floor and the installers' check together. See [`.okf/api/constants.md`](.okf/api/constants.md).
 8. **Arguments are checked, never truncated.** Ranges from the C type or enum; sizes against the data; an address is trusted, except 0 for a write; out of range → `ValueError` naming the argument. Failure without a value: null for objects, false for bytes.
 9. **NTS and ZTS.** No module globals; `ZEND_TSRMLS_CACHE_UPDATE()` in MINIT and RINIT. Every change builds and passes Pest under Homebrew `php@8.4` and `php@8.4-zts` (`php84`, `zhp`) and on Linux (the Pi via `fnk`).
-10. **Tests are Pest v4 and need no device.** FT232H checks are scratch scripts run by hand, never committed, never in `tests/`. Tests never write EEPROM.
+10. **Tests are Pest v5 and need no device.** FT232H checks are scratch scripts run by hand, never committed, never in `tests/`. Tests never write EEPROM.
 11. **Durable facts go in `.okf`.** Update the matching concept, bump its `generated.at`, append `.okf/log.md`. After a stub change run `php scripts/support.php`: it writes `SUPPORT.md` and the README badge. The bundle documents the package, never a session, and lives at the repo root only.
 12. **Versions**: `composer.json` `version` and `PHP_FTDI_VERSION` move together, and only past a published tag.
